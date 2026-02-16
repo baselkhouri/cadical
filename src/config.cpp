@@ -31,6 +31,12 @@ static NameVal unsat_config[] = {
     {"walk", 0},
 };
 
+static NameVal sms_config[] = {
+    {"partition", 1},
+    {"stabilizeonly", 1},
+    {"factor", 0},
+};
+
 /*------------------------------------------------------------------------*/
 
 #define CONFIGS \
@@ -38,7 +44,8 @@ static NameVal unsat_config[] = {
   CONFIG (default, "set default advanced internal options") \
   CONFIG (plain, "disable all internal preprocessing options") \
   CONFIG (sat, "set internal options to target satisfiable instances") \
-  CONFIG (unsat, "set internal options to target unsatisfiable instances")
+  CONFIG (unsat, "set internal options to target unsatisfiable instances") \
+  CONFIG (sms, "set internal options to SAT Modulo SAT mode")
 
 static const char *configs[] = {
 #define CONFIG(N, D) #N,

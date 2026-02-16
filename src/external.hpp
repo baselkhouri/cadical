@@ -101,6 +101,10 @@ struct External {
   void export_learned_unit_clause (int ilit);
   void export_learned_large_clause (const vector<int> &);
 
+  // If there is a PR hook.
+
+  PRHook *pr_hook;
+
   // If there is a listener for fixed assignments.
 
   FixedAssignmentListener *fixed_listener;

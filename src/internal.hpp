@@ -226,6 +226,10 @@ struct Internal {
   double score_inc;             // current score increment
   ScoreSchedule scores;         // score based decision priority queue
   vector<double> stab;          // table of variable scores [1,max_var]
+  vector<Partition> patab;      // table of partitions [1,max_var]
+  int current_partition;        // current partition
+  int max_partition;            // max partition
+  vector<int> partition_sizes;  // size of each partition
   vector<Var> vtab;             // variable table [1,max_var]
   vector<int> parents;          // parent literals during probing
   vector<Flags> ftab;           // variable and literal flags
@@ -457,6 +461,7 @@ struct Internal {
   int64_t &bumped (int lit) { return btab[vidx (lit)]; }
   int &propfixed (int lit) { return ptab[vlit (lit)]; }
   double &score (int lit) { return stab[vidx (lit)]; }
+  Partition &partition (int lit) { return patab[vidx (lit)]; }
 
   const Flags &flags (int lit) const { return ftab[vidx (lit)]; }
 
@@ -739,6 +744,9 @@ struct Internal {
   }
   bool propagate ();
 
+  bool pruning ();
+  bool prune ();
+
 #ifdef PROFILE_MODE
   bool propagate_wrapper ();
   bool propagate_unstable ();
@@ -960,6 +968,16 @@ struct Internal {
   void sort_watches ();
   void clear_watches ();
   void reset_watches ();
+
+  inline void set_current_partition (int k) {
+    current_partition = k;
+    max_partition = max(max_partition, current_partition);
+  }
+  inline void increase_current_partition () {
+    current_partition++;
+    max_partition = max(max_partition, current_partition);
+  }
+  inline int get_current_partition () const { return current_partition; }
 
   // Regular forward subsumption checking in 'subsume.cpp'.
   //
@@ -1263,8 +1281,8 @@ struct Internal {
 
   // sweeping in 'sweep.cpp'
   int sweep_solve ();
-  void sweep_set_kitten_ticks_limit (Sweeper &sweeper);
-  bool kitten_ticks_limit_hit (Sweeper &sweeper, const char *when);
+  void sweep_set_cadical_kitten_ticks_limit (Sweeper &sweeper);
+  bool cadical_kitten_ticks_limit_hit (Sweeper &sweeper, const char *when);
   void init_sweeper (Sweeper &sweeper);
   void release_sweeper (Sweeper &sweeper);
   void clear_sweeper (Sweeper &sweeper);
@@ -1814,6 +1832,15 @@ void fatal (const char *, ...) CADICAL_ATTRIBUTE_FORMAT (1, 2);
 // definition of 'Internal::score' above (after '#include "score.hpp"').
 
 inline bool score_smaller::operator() (unsigned a, unsigned b) {
+
+  if (internal->opts.partition) {
+    auto &pa = internal->partition(a);
+    auto &pb = internal->partition(b);
+    if (pa.max() != pb.max())
+      return pa.max() < pb.max();
+    if (pa.min() != pb.min())
+      return pa.min() < pb.min();
+  }
 
   // Avoid computing twice 'abs' in 'score ()'.
   //

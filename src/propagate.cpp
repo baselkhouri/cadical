@@ -99,7 +99,7 @@ void Internal::build_chain_for_empty () {
 
 /*------------------------------------------------------------------------*/
 
-inline void Internal::search_assign (int lit, Clause *reason) {
+void Internal::search_assign (int lit, Clause *reason) {
 
   if (level)
     require_mode (SEARCH);

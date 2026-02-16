@@ -809,6 +809,22 @@ void Solver::implied (std::vector<int> &entrailed) {
 
 /*------------------------------------------------------------------------*/
 
+void Solver::set_current_partition (int k) {
+  TRACE ("set_current_partition", k);
+  REQUIRE_VALID_STATE ();
+  internal->set_current_partition(k);
+  LOG_API_CALL_END ("set_current_partition", k);
+}
+
+int Solver::get_current_partition () const {
+  TRACE ("get_current_partition");
+  REQUIRE_VALID_STATE ();
+  int res = internal->get_current_partition();
+  LOG_API_CALL_RETURNS ("get_current_partition", res);
+  return res;
+}
+/*------------------------------------------------------------------------*/
+
 int Solver::call_external_solve_and_check_results (bool preprocess_only) {
   transition_to_steady_state ();
   assert (state () & READY);
@@ -1042,6 +1058,23 @@ void Solver::disconnect_learner () {
 }
 
 /*===== IPASIR END =======================================================*/
+
+void Solver::connect_pr_hook (PRHook *pr_hook) {
+  LOG_API_CALL_BEGIN ("connect_pr_hook");
+  REQUIRE_VALID_STATE ();
+  REQUIRE (pr_hook, "can not connect zero PR hook");
+  REQUIRE (!external->pr_hook, "can not connect more than one PR hook");
+  external->pr_hook = pr_hook;
+  LOG_API_CALL_END ("connect_pr_hook");
+}
+
+void Solver::disconnect_pr_hook () {
+  LOG_API_CALL_BEGIN ("disconnect_pr_hook");
+  REQUIRE_VALID_STATE ();
+  REQUIRE (external->pr_hook, "can not disconnect PR hook without a connected PR hook");
+  external->pr_hook = 0;
+  LOG_API_CALL_END ("disconnect_pr_hook");
+}
 
 void Solver::connect_fixed_listener (
     FixedAssignmentListener *fixed_listener) {

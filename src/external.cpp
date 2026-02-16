@@ -7,7 +7,7 @@ namespace CaDiCaL {
 
 External::External (Internal *i)
     : internal (i), max_var (0), vsize (0), extended (false),
-      concluded (false), terminator (0), learner (0), fixed_listener (0),
+      concluded (false), terminator (0), learner (0), pr_hook (0), fixed_listener (0),
       propagator (0), solution (0), vars (max_var) {
   assert (internal);
   assert (!internal->external);
@@ -188,7 +188,7 @@ void External::add (int elit) {
     forgettable =
         internal->from_propagator && internal->ext_clause_forgettable;
 
-    // Forgettable clauses (coming from the external propagator) are not
+  // Forgettable clauses (coming from the external propagator) are not
     // saved into the external 'original' stack. They are stored separately
     // in external 'forgettable_original', from where they are deleted when
     // the corresponding clause is deleted (actually deleted, not just

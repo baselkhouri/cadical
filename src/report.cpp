@@ -58,6 +58,7 @@ u  vivified tier1 clauses
 v  vivified tier2 clauses
 x  vivified tier3 clauses
 w  vivified irredundant clauses
+U  trail pruned
 
 The order of the list follows the occurrences of 'report' in the source
 files, i.e., obtained from "grep 'report (' *.cpp".   Note that some of the
@@ -228,6 +229,7 @@ void Internal::report (char type, int verbose) {
   case 's':
   case 'b':
   case 'c':
+  case 'U':
     tout.green (false);
     break;
   case 'e':

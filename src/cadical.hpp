@@ -232,6 +232,7 @@ class Tracer;
 struct InternalTracer;
 class FileTracer;
 class StatTracer;
+class PRHook;
 
 /*------------------------------------------------------------------------*/
 
@@ -387,6 +388,14 @@ public:
   void connect_learner (Learner *learner);
   void disconnect_learner ();
 
+  // Add call-back which allows to prune clauses.
+  //
+  //   require (VALID)
+  //   ensure (VALID)
+  //
+  void connect_pr_hook (PRHook *pr_hook);
+  void disconnect_pr_hook ();
+
   // ====== END IPASIR =====================================================
 
   // Add call-back which allows to observe when a variable is fixed.
@@ -525,6 +534,11 @@ public:
   //   ensure (INCONCLUSIVE)
   //
   void implied (std::vector<int> &implicants);
+
+  //------------------------------------------------------------------------
+
+  void set_current_partition (int k);
+  int get_current_partition () const;
 
   //------------------------------------------------------------------------
   // This function determines a good splitting literal.  The result can be
@@ -1384,6 +1398,17 @@ class ClauseIterator {
 public:
   virtual ~ClauseIterator () {}
   virtual bool clause (const std::vector<int> &) = 0;
+};
+
+/*------------------------------------------------------------------------*/
+
+class PRHook {
+public:
+  int pruning_interval;
+  PRHook() : pruning_interval(0) {}
+  virtual ~PRHook () {}
+  virtual std::vector<int> *test(const std::vector<int> &candidate) = 0;
+  virtual void print_stats() = 0;
 };
 
 /*------------------------------------------------------------------------*/

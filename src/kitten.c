@@ -24,7 +24,7 @@ static void die (const char *fmt, ...) {
   exit (1);
 }
 
-static inline void *kitten_calloc (size_t n, size_t size) {
+static inline void *cadical_kitten_calloc (size_t n, size_t size) {
   void *res = calloc (n, size);
   if (n && size && !res)
     die ("out of memory allocating '%zu * %zu' bytes", n, size);
@@ -33,7 +33,7 @@ static inline void *kitten_calloc (size_t n, size_t size) {
 
 #define CALLOC(P, N) \
   do { \
-    (P) = kitten_calloc (N, sizeof *(P)); \
+    (P) = cadical_kitten_calloc (N, sizeof *(P)); \
   } while (0)
 #define DEALLOC(P, N) free (P)
 
@@ -69,7 +69,7 @@ static inline void *kitten_calloc (size_t n, size_t size) {
     statistics->NAME += (DELTA); \
   } while (0)
 
-#define KITTEN_TICKS (kitten->statistics.kitten_ticks)
+#define CADICAL_KITTEN_TICKS (kitten->statistics.cadical_kitten_ticks)
 
 #define INVALID UINT_MAX
 #define MAX_VARS ((1u << 31) - 1)
@@ -110,16 +110,16 @@ typedef struct statistics statistics;
 struct statistics {
   uint64_t learned;
   uint64_t original;
-  uint64_t kitten_flip;
-  uint64_t kitten_flipped;
-  uint64_t kitten_sat;
-  uint64_t kitten_solved;
-  uint64_t kitten_conflicts;
-  uint64_t kitten_decisions;
-  uint64_t kitten_propagations;
-  uint64_t kitten_ticks;
-  uint64_t kitten_unknown;
-  uint64_t kitten_unsat;
+  uint64_t cadical_kitten_flip;
+  uint64_t cadical_kitten_flipped;
+  uint64_t cadical_kitten_sat;
+  uint64_t cadical_kitten_solved;
+  uint64_t cadical_kitten_conflicts;
+  uint64_t cadical_kitten_decisions;
+  uint64_t cadical_kitten_propagations;
+  uint64_t cadical_kitten_ticks;
+  uint64_t cadical_kitten_unknown;
+  uint64_t cadical_kitten_unsat;
 };
 
 typedef struct kimits kimits;
@@ -601,7 +601,7 @@ static void invalid_api_usage (const char *fun, const char *fmt, ...) {
     kitten->status = (STATUS); \
   } while (0)
 
-kitten *kitten_init (void) {
+kitten *cadical_kitten_init (void) {
   kitten *kitten;
   CALLOC (kitten, 1);
   initialize_kitten (kitten);
@@ -609,10 +609,10 @@ kitten *kitten_init (void) {
 }
 
 #ifdef LOGGING
-void kitten_set_logging (kitten *kitten) { logging = true; }
+void cadical_kitten_set_logging (kitten *kitten) { logging = true; }
 #endif
 
-void kitten_track_antecedents (kitten *kitten) {
+void cadical_kitten_track_antecedents (kitten *kitten) {
   REQUIRE_STATUS (0);
 
   if (kitten->learned)
@@ -622,7 +622,7 @@ void kitten_track_antecedents (kitten *kitten) {
   kitten->antecedents = true;
 }
 
-void kitten_randomize_phases (kitten *kitten) {
+void cadical_kitten_randomize_phases (kitten *kitten) {
   REQUIRE_INITIALIZED ();
 
   LOG ("randomizing phases");
@@ -654,7 +654,7 @@ void kitten_randomize_phases (kitten *kitten) {
     phases[i++] = (random >> shift++) & 1;
 }
 
-void kitten_flip_phases (kitten *kitten) {
+void cadical_kitten_flip_phases (kitten *kitten) {
   REQUIRE_INITIALIZED ();
 
   LOG ("flipping phases");
@@ -675,21 +675,21 @@ void kitten_flip_phases (kitten *kitten) {
     phases[i++] ^= 1;
 }
 
-void kitten_no_ticks_limit (kitten *kitten) {
+void cadical_kitten_no_ticks_limit (kitten *kitten) {
   REQUIRE_INITIALIZED ();
   LOG ("forcing no ticks limit");
   kitten->limits.ticks = UINT64_MAX;
 }
 
-uint64_t kitten_current_ticks (kitten *kitten) {
+uint64_t cadical_kitten_current_ticks (kitten *kitten) {
   REQUIRE_INITIALIZED ();
-  const uint64_t current = KITTEN_TICKS;
+  const uint64_t current = CADICAL_KITTEN_TICKS;
   return current;
 }
 
-void kitten_set_ticks_limit (kitten *kitten, uint64_t delta) {
+void cadical_kitten_set_ticks_limit (kitten *kitten, uint64_t delta) {
   REQUIRE_INITIALIZED ();
-  const uint64_t current = KITTEN_TICKS;
+  const uint64_t current = CADICAL_KITTEN_TICKS;
   uint64_t limit;
   if (UINT64_MAX - delta <= current) {
     LOG ("forcing unlimited ticks limit");
@@ -702,14 +702,14 @@ void kitten_set_ticks_limit (kitten *kitten, uint64_t delta) {
   kitten->limits.ticks = limit;
 }
 
-void kitten_no_terminator (kitten *kitten) {
+void cadical_kitten_no_terminator (kitten *kitten) {
   REQUIRE_INITIALIZED ();
   LOG ("removing terminator");
   kitten->terminator = 0;
   kitten->terminator_data = 0;
 }
 
-void kitten_set_terminator (kitten *kitten, void *data,
+void cadical_kitten_set_terminator (kitten *kitten, void *data,
                             int (*terminator) (void *)) {
   REQUIRE_INITIALIZED ();
   LOG ("setting terminator");
@@ -759,7 +759,7 @@ static void shuffle_units (kitten *kitten) {
   shuffle_unsigned_stack (kitten, &kitten->units);
 }
 
-void kitten_shuffle_clauses (kitten *kitten) {
+void cadical_kitten_shuffle_clauses (kitten *kitten) {
   REQUIRE_STATUS (0);
   shuffle_queue (kitten);
   shuffle_katches (kitten);
@@ -805,7 +805,7 @@ static unsigned new_reference (kitten *kitten) {
   }
   const unsigned res = (unsigned) ref;
   assert (res != INVALID);
-  INC (kitten_ticks);
+  INC (cadical_kitten_ticks);
   return res;
 }
 
@@ -873,7 +873,7 @@ static unsigned export_literal (kitten *kitten, unsigned ilit) {
   return elit;
 }
 
-unsigned new_learned_klause (kitten *kitten) {
+unsigned cadical_new_learned_klause (kitten *kitten) {
   unsigned res = new_reference (kitten);
   unsigneds *klauses = &kitten->klauses;
   const size_t size = SIZE_STACK (kitten->klause);
@@ -895,7 +895,7 @@ unsigned new_learned_klause (kitten *kitten) {
   return res;
 }
 
-void kitten_clear (kitten *kitten) {
+void cadical_kitten_clear (kitten *kitten) {
   LOG ("clear kitten of size %zu", kitten->size);
 
   assert (EMPTY_STACK (kitten->analyzed));
@@ -938,7 +938,7 @@ void kitten_clear (kitten *kitten) {
   clear_kitten (kitten);
 }
 
-void kitten_release (kitten *kitten) {
+void cadical_kitten_release (kitten *kitten) {
   RELEASE_STACK (kitten->analyzed);
   RELEASE_STACK (kitten->assumptions);
   RELEASE_STACK (kitten->core);
@@ -1014,7 +1014,7 @@ static inline void assign (kitten *kitten, unsigned lit, unsigned reason) {
           }
       }
       PUSH_STACK (kitten->klause, lit);
-      reason = new_learned_klause (kitten);
+      reason = cadical_new_learned_klause (kitten);
       CLEAR_STACK (kitten->resolved);
       CLEAR_STACK (kitten->klause);
     }
@@ -1066,7 +1066,7 @@ static inline unsigned propagate_literal (kitten *kitten, unsigned lit) {
       q--;
     } else if (other_value < 0) {
       ROG (ref, "conflict");
-      INC (kitten_conflicts);
+      INC (cadical_kitten_conflicts);
       conflict = ref;
       break;
     } else {
@@ -1077,7 +1077,7 @@ static inline unsigned propagate_literal (kitten *kitten, unsigned lit) {
   while (p != end_watches)
     *q++ = *p++;
   SET_END_OF_STACK (*watches, q);
-  ADD (kitten_ticks, ticks);
+  ADD (cadical_kitten_ticks, ticks);
   return conflict;
 }
 
@@ -1096,7 +1096,7 @@ static inline unsigned propagate (kitten *kitten) {
     kitten->propagated++;
     propagated++;
   }
-  ADD (kitten_propagations, propagated);
+  ADD (cadical_kitten_propagations, propagated);
   return conflict;
 }
 
@@ -1150,7 +1150,7 @@ static void backtrack (kitten *kitten, unsigned jump) {
   check_queue (kitten);
 }
 
-void completely_backtrack_to_root_level (kitten *kitten) {
+void cadical_completely_backtrack_to_root_level (kitten *kitten) {
   check_queue (kitten);
   LOG ("completely backtracking to level 0");
   value *values = kitten->values;
@@ -1236,7 +1236,7 @@ static void analyze (kitten *kitten, unsigned conflict) {
   POKE_STACK (kitten->klause, 0, not_uip);
   bump (kitten);
   CLEAR_STACK (kitten->analyzed);
-  const unsigned learned_ref = new_learned_klause (kitten);
+  const unsigned learned_ref = cadical_new_learned_klause (kitten);
   CLEAR_STACK (kitten->resolved);
   CLEAR_STACK (kitten->klause);
   backtrack (kitten, jump);
@@ -1422,7 +1422,7 @@ static void failing (kitten *kitten) {
     kitten->failing = PEEK_STACK (kitten->resolved, 0);
     ROG (kitten->failing, "reusing as core");
   } else {
-    kitten->failing = new_learned_klause (kitten);
+    kitten->failing = cadical_new_learned_klause (kitten);
     ROG (kitten->failing, "new core");
   }
 
@@ -1467,9 +1467,9 @@ static int decide (kitten *kitten) {
   if (!kitten->unassigned)
     return 10;
 
-  if (KITTEN_TICKS >= kitten->limits.ticks) {
+  if (CADICAL_KITTEN_TICKS >= kitten->limits.ticks) {
     LOG ("ticks limit %" PRIu64 " hit after %" PRIu64 " ticks",
-         kitten->limits.ticks, KITTEN_TICKS);
+         kitten->limits.ticks, CADICAL_KITTEN_TICKS);
     return -1;
   }
 
@@ -1492,7 +1492,7 @@ static int decide (kitten *kitten) {
     decision = 2 * idx + phase;
     LOG ("decision %u variable %u phase %u", decision, idx, phase);
   }
-  INC (kitten_decisions);
+  INC (cadical_kitten_decisions);
   kitten->level++;
   assign (kitten, decision, INVALID);
   return 0;
@@ -1543,7 +1543,7 @@ static void inconsistent (kitten *kitten, unsigned ref) {
     ref = v->reason;
   }
   assert (EMPTY_STACK (kitten->klause));
-  ref = new_learned_klause (kitten);
+  ref = cadical_new_learned_klause (kitten);
   ROG (ref, "registering final inconsistent empty");
   kitten->inconsistent = ref;
 
@@ -1646,7 +1646,7 @@ static void reset_assumptions (kitten *kitten) {
 
 static void reset_incremental (kitten *kitten) {
   // if (kitten->level)
-  completely_backtrack_to_root_level (kitten);
+  cadical_completely_backtrack_to_root_level (kitten);
   if (!EMPTY_STACK (kitten->assumptions))
     reset_assumptions (kitten);
   else
@@ -1659,7 +1659,7 @@ static void reset_incremental (kitten *kitten) {
 /*------------------------------------------------------------------------*/
 
 static bool flip_literal (kitten *kitten, unsigned lit) {
-  INC (kitten_flip);
+  INC (cadical_kitten_flip);
   signed char *values = kitten->values;
   if (values[lit] < 0)
     lit ^= 1;
@@ -1711,13 +1711,13 @@ static bool flip_literal (kitten *kitten, unsigned lit) {
   while (p != end_watches)
     *q++ = *p++;
   SET_END_OF_STACK (*watches, q);
-  ADD (kitten_ticks, ticks);
+  ADD (cadical_kitten_ticks, ticks);
   if (res) {
     LOG ("flipping value of %u", lit);
     values[lit] = -1;
     const unsigned not_lit = lit ^ 1;
     values[not_lit] = 1;
-    INC (kitten_flipped);
+    INC (cadical_kitten_flipped);
   } else
     LOG ("failed to flip value of %u", lit);
   return res;
@@ -1734,7 +1734,7 @@ static unsigned int2u (int lit) {
   return (lit < 0) + 2u * (unsigned) idx;
 }
 
-void kitten_assume (kitten *kitten, unsigned elit) {
+void cadical_kitten_assume (kitten *kitten, unsigned elit) {
   REQUIRE_INITIALIZED ();
   if (kitten->status)
     reset_incremental (kitten);
@@ -1743,12 +1743,12 @@ void kitten_assume (kitten *kitten, unsigned elit) {
   PUSH_STACK (kitten->assumptions, ilit);
 }
 
-void kitten_assume_signed (kitten *kitten, int elit) {
+void cadical_kitten_assume_signed (kitten *kitten, int elit) {
   unsigned kelit = int2u (elit);
-  kitten_assume (kitten, kelit);
+  cadical_kitten_assume (kitten, kelit);
 }
 
-void kitten_clause_with_id_and_exception (kitten *kitten, unsigned id,
+void cadical_kitten_clause_with_id_and_exception (kitten *kitten, unsigned id,
                                           size_t size,
                                           const unsigned *elits,
                                           unsigned except) {
@@ -1836,8 +1836,8 @@ void citten_clause_with_id_and_equivalence (kitten *kitten, unsigned id,
   CLEAR_STACK (kitten->klause);
 }
 
-void kitten_clause (kitten *kitten, size_t size, unsigned *elits) {
-  kitten_clause_with_id_and_exception (kitten, INVALID, size, elits,
+void cadical_kitten_clause (kitten *kitten, size_t size, unsigned *elits) {
+  cadical_kitten_clause_with_id_and_exception (kitten, INVALID, size, elits,
                                        INVALID);
 }
 
@@ -1846,26 +1846,26 @@ void citten_clause_with_id (kitten *kitten, unsigned id, size_t size,
   citten_clause_with_id_and_exception (kitten, id, size, elits, INVALID);
 }
 
-void kitten_unit (kitten *kitten, unsigned lit) {
-  kitten_clause (kitten, 1, &lit);
+void cadical_kitten_unit (kitten *kitten, unsigned lit) {
+  cadical_kitten_clause (kitten, 1, &lit);
 }
 
-void kitten_binary (kitten *kitten, unsigned a, unsigned b) {
+void cadical_kitten_binary (kitten *kitten, unsigned a, unsigned b) {
   unsigned clause[2] = {a, b};
-  kitten_clause (kitten, 2, clause);
+  cadical_kitten_clause (kitten, 2, clause);
 }
 
-int kitten_solve (kitten *kitten) {
+int cadical_kitten_solve (kitten *kitten) {
   REQUIRE_INITIALIZED ();
   if (kitten->status)
     reset_incremental (kitten);
   else // if (kitten->level)
-    completely_backtrack_to_root_level (kitten);
+    cadical_completely_backtrack_to_root_level (kitten);
 
   LOG ("starting solving under %zu assumptions",
        SIZE_STACK (kitten->assumptions));
 
-  INC (kitten_solved);
+  INC (cadical_kitten_solved);
 
   int res = propagate_units (kitten);
   while (!res) {
@@ -1896,20 +1896,20 @@ int kitten_solve (kitten *kitten) {
   UPDATE_STATUS (res);
 
   if (res == 10)
-    INC (kitten_sat);
+    INC (cadical_kitten_sat);
   else if (res == 20)
-    INC (kitten_unsat);
+    INC (cadical_kitten_unsat);
   else
-    INC (kitten_unknown);
+    INC (cadical_kitten_unknown);
 
   LOG ("finished solving with result %d", res);
 
   return res;
 }
 
-int kitten_status (kitten *kitten) { return kitten->status; }
+int cadical_kitten_status (kitten *kitten) { return kitten->status; }
 
-unsigned kitten_compute_clausal_core (kitten *kitten,
+unsigned cadical_kitten_compute_clausal_core (kitten *kitten,
                                       uint64_t *learned_ptr) {
   REQUIRE_STATUS (20);
 
@@ -1983,7 +1983,7 @@ DONE:
   return original;
 }
 
-void kitten_traverse_core_ids (kitten *kitten, void *state,
+void cadical_kitten_traverse_core_ids (kitten *kitten, void *state,
                                void (*traverse) (void *, unsigned)) {
   REQUIRE_STATUS (21);
 
@@ -2009,7 +2009,7 @@ void kitten_traverse_core_ids (kitten *kitten, void *state,
   assert (kitten->status == 21);
 }
 
-void kitten_traverse_core_clauses (kitten *kitten, void *state,
+void cadical_kitten_traverse_core_clauses (kitten *kitten, void *state,
                                    void (*traverse) (void *, bool, size_t,
                                                      const unsigned *)) {
   REQUIRE_STATUS (21);
@@ -2042,7 +2042,7 @@ void kitten_traverse_core_clauses (kitten *kitten, void *state,
   assert (kitten->status == 21);
 }
 
-void kitten_traverse_core_clauses_with_id (
+void cadical_kitten_traverse_core_clauses_with_id (
     kitten *kitten, void *state,
     void (*traverse) (void *state, unsigned, bool learned, size_t,
                       const unsigned *)) {
@@ -2077,7 +2077,7 @@ void kitten_traverse_core_clauses_with_id (
   assert (kitten->status == 21);
 }
 
-void kitten_trace_core (kitten *kitten, void *state,
+void cadical_kitten_trace_core (kitten *kitten, void *state,
                         void (*trace) (void *, unsigned, unsigned, bool,
                                        size_t, const unsigned *, size_t,
                                        const unsigned *)) {
@@ -2125,7 +2125,7 @@ void kitten_trace_core (kitten *kitten, void *state,
   assert (kitten->status == 21);
 }
 
-void kitten_shrink_to_clausal_core (kitten *kitten) {
+void cadical_kitten_shrink_to_clausal_core (kitten *kitten) {
   REQUIRE_STATUS (21);
 
   LOG ("shrinking formula to core of original clauses");
@@ -2199,7 +2199,7 @@ void kitten_shrink_to_clausal_core (kitten *kitten) {
   UPDATE_STATUS (0);
 }
 
-signed char kitten_signed_value (kitten *kitten, int selit) {
+signed char cadical_kitten_signed_value (kitten *kitten, int selit) {
   REQUIRE_STATUS (10);
   const unsigned elit = int2u (selit);
   const unsigned eidx = elit / 2;
@@ -2212,7 +2212,7 @@ signed char kitten_signed_value (kitten *kitten, int selit) {
   return kitten->values[ilit];
 }
 
-signed char kitten_value (kitten *kitten, unsigned elit) {
+signed char cadical_kitten_value (kitten *kitten, unsigned elit) {
   REQUIRE_STATUS (10);
   const unsigned eidx = elit / 2;
   if (eidx >= kitten->evars)
@@ -2224,7 +2224,7 @@ signed char kitten_value (kitten *kitten, unsigned elit) {
   return kitten->values[ilit];
 }
 
-signed char kitten_fixed (kitten *kitten, unsigned elit) {
+signed char cadical_kitten_fixed (kitten *kitten, unsigned elit) {
   const unsigned eidx = elit / 2;
   if (eidx >= kitten->evars)
     return 0;
@@ -2242,12 +2242,12 @@ signed char kitten_fixed (kitten *kitten, unsigned elit) {
   return res;
 }
 
-signed char kitten_fixed_signed (kitten *kitten, int elit) {
+signed char cadical_kitten_fixed_signed (kitten *kitten, int elit) {
   unsigned kelit = int2u (elit);
-  return kitten_fixed (kitten, kelit);
+  return cadical_kitten_fixed (kitten, kelit);
 }
 
-bool kitten_flip_literal (kitten *kitten, unsigned elit) {
+bool cadical_kitten_flip_literal (kitten *kitten, unsigned elit) {
   REQUIRE_STATUS (10);
   const unsigned eidx = elit / 2;
   if (eidx >= kitten->evars)
@@ -2256,18 +2256,18 @@ bool kitten_flip_literal (kitten *kitten, unsigned elit) {
   if (!iidx)
     return false;
   const unsigned ilit = 2 * (iidx - 1) + (elit & 1);
-  if (kitten_fixed (kitten, elit))
+  if (cadical_kitten_fixed (kitten, elit))
     return false;
   return flip_literal (kitten, ilit);
 }
 
-bool kitten_flip_signed_literal (kitten *kitten, int elit) {
+bool cadical_kitten_flip_signed_literal (kitten *kitten, int elit) {
   REQUIRE_STATUS (10);
   unsigned kelit = int2u (elit);
-  return kitten_flip_literal (kitten, kelit);
+  return cadical_kitten_flip_literal (kitten, kelit);
 }
 
-bool kitten_failed (kitten *kitten, unsigned elit) {
+bool cadical_kitten_failed (kitten *kitten, unsigned elit) {
   REQUIRE_STATUS (20);
   const unsigned eidx = elit / 2;
   if (eidx >= kitten->evars)
@@ -2339,12 +2339,12 @@ static bool prime_propagate (kitten *kitten, const unsigned idx,
     while (p != end_watches)
       *q++ = *p++;
     SET_END_OF_STACK (*watches, q);
-    ADD (kitten_ticks, ticks);
+    ADD (cadical_kitten_ticks, ticks);
   }
   return conflict == INVALID;
 }
 
-void kitten_add_prime_implicant (kitten *kitten, void *state, int side,
+void cadical_kitten_add_prime_implicant (kitten *kitten, void *state, int side,
                                  void (*add_implicant) (void *, int, size_t,
                                                         const unsigned *)) {
   REQUIRE_STATUS (11);
@@ -2370,7 +2370,7 @@ void kitten_add_prime_implicant (kitten *kitten, void *state, int side,
 // return -1 if no prime implicant has been computed, otherwise returns
 // index of shorter implicant.
 // TODO does not work if flip has been called beforehand
-int kitten_compute_prime_implicant (kitten *kitten, void *state,
+int cadical_kitten_compute_prime_implicant (kitten *kitten, void *state,
                                     bool (*ignore) (void *, unsigned)) {
   REQUIRE_STATUS (10);
 
@@ -2383,9 +2383,9 @@ int kitten_compute_prime_implicant (kitten *kitten, void *state,
   for (int i = 0; i < 2; i++) {
     const bool ignoring = i;
     for (all_stack (unsigned, lit, kitten->trail)) {
-      if (KITTEN_TICKS >= kitten->limits.ticks) {
+      if (CADICAL_KITTEN_TICKS >= kitten->limits.ticks) {
         LOG ("ticks limit %" PRIu64 " hit after %" PRIu64 " ticks",
-             kitten->limits.ticks, KITTEN_TICKS);
+             kitten->limits.ticks, CADICAL_KITTEN_TICKS);
         limit_hit = 1;
         break;
       }
@@ -2502,7 +2502,7 @@ static bool prime_propagate_blit (kitten *kitten, const unsigned idx,
     while (p != end_watches)
       *q++ = *p++;
     SET_END_OF_STACK (*watches, q);
-    ADD (kitten_ticks, ticks);
+    ADD (cadical_kitten_ticks, ticks);
   }
   return conflict == INVALID;
 }
@@ -2529,9 +2529,9 @@ static int compute_prime_implicant_for (kitten *kitten, unsigned blit) {
     } else
       assert (false);
     for (all_stack (unsigned, lit, kitten->trail)) {
-      if (KITTEN_TICKS >= kitten->limits.ticks) {
+      if (CADICAL_KITTEN_TICKS >= kitten->limits.ticks) {
         LOG ("ticks limit %" PRIu64 " hit after %" PRIu64 " ticks",
-             kitten->limits.ticks, KITTEN_TICKS);
+             kitten->limits.ticks, CADICAL_KITTEN_TICKS);
         limit_hit = true;
         break;
       }
@@ -2584,11 +2584,11 @@ static int compute_prime_implicant_for (kitten *kitten, unsigned blit) {
   return res;
 }
 
-int kitten_flip_and_implicant_for_signed_literal (kitten *kitten,
+int cadical_kitten_flip_and_implicant_for_signed_literal (kitten *kitten,
                                                   int elit) {
   REQUIRE_STATUS (10);
   unsigned kelit = int2u (elit);
-  if (!kitten_flip_literal (kitten, kelit)) {
+  if (!cadical_kitten_flip_literal (kitten, kelit)) {
     return -2;
   }
   const unsigned eidx = kelit / 2;

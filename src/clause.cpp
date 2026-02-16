@@ -401,6 +401,7 @@ void Internal::add_new_original_clause (int64_t id) {
     assert (clause.empty ());
     for (const auto &lit : original) {
       int tmp = marked (lit);
+      partition(lit).join (get_current_partition ());
       if (tmp > 0) {
         LOG ("removing duplicated literal %d", lit);
       } else if (tmp < 0) {

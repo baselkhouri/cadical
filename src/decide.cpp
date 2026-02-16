@@ -1,4 +1,5 @@
 #include "internal.hpp"
+#include "score.hpp"
 
 namespace CaDiCaL {
 
@@ -105,6 +106,7 @@ int Internal::next_random_decision () {
 }
 
 int Internal::next_decision_variable () {
+  assert (!opts.partition || use_scores ());
   int res = next_random_decision ();
   if (res) {
     LOG ("randomized decision %s", LOGLIT (res));

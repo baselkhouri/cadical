@@ -211,21 +211,21 @@ void Internal::find_definition (Eliminator &eliminator, int lit) {
   }
   stats.definitions_checked++;
   const size_t limit = opts.elimdefticks;
-  kitten_set_ticks_limit (citten, limit);
-  int status = kitten_solve (citten);
+  cadical_kitten_set_ticks_limit (citten, limit);
+  int status = cadical_kitten_solve (citten);
   if (!exported)
     goto ABORT;
   if (status == 20) {
     LOG ("sub-solver result UNSAT shows definition exists");
     uint64_t learned;
-    unsigned reduced = kitten_compute_clausal_core (citten, &learned);
+    unsigned reduced = cadical_kitten_compute_clausal_core (citten, &learned);
     LOG ("1st sub-solver core of size %u original clauses out of %u",
          reduced, exported);
     for (int i = 2; i <= opts.elimdefcores; i++) {
-      kitten_shrink_to_clausal_core (citten);
-      kitten_shuffle_clauses (citten);
-      kitten_set_ticks_limit (citten, 10 * limit);
-      int tmp = kitten_solve (citten);
+      cadical_kitten_shrink_to_clausal_core (citten);
+      cadical_kitten_shuffle_clauses (citten);
+      cadical_kitten_set_ticks_limit (citten, 10 * limit);
+      int tmp = cadical_kitten_solve (citten);
       assert (!tmp || tmp == 20);
       if (!tmp) {
         LOG ("aborting core extraction");
@@ -234,7 +234,7 @@ void Internal::find_definition (Eliminator &eliminator, int lit) {
 #ifndef NDEBUG
       unsigned previous = reduced;
 #endif
-      reduced = kitten_compute_clausal_core (citten, &learned);
+      reduced = cadical_kitten_compute_clausal_core (citten, &learned);
       LOG ("%d sub-solver core of size %u original clauses out of %u", i,
            reduced, exported);
       assert (reduced <= previous);
@@ -245,7 +245,7 @@ void Internal::find_definition (Eliminator &eliminator, int lit) {
     stats.definitions_extracted++;
     eliminator.gatetype = DEF;
     eliminator.definition_unit = 0;
-    kitten_traverse_core_ids (citten, &extractor, traverse_definition_core);
+    cadical_kitten_traverse_core_ids (citten, &extractor, traverse_definition_core);
     assert (eliminator.definition_unit);
     int unit = 0;
     if (eliminator.definition_unit == 2) {
@@ -261,11 +261,11 @@ void Internal::find_definition (Eliminator &eliminator, int lit) {
       if (proof) {
         if (lrat) {
           extractor.unit = unit;
-          kitten_trace_core (citten, &extractor,
+          cadical_kitten_trace_core (citten, &extractor,
                              traverse_one_sided_core_lemma_with_lrat);
         } else {
           extractor.unit = unit;
-          kitten_traverse_core_clauses (citten, &extractor,
+          cadical_kitten_traverse_core_clauses (citten, &extractor,
                                         traverse_one_sided_core_lemma);
         }
       } else
@@ -276,7 +276,7 @@ void Internal::find_definition (Eliminator &eliminator, int lit) {
   ABORT:
     LOG ("sub-solver failed to show that definition exists");
   }
-  stats.definition_ticks += kitten_current_ticks (citten);
+  stats.definition_ticks += cadical_kitten_current_ticks (citten);
   return;
 }
 

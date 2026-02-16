@@ -263,7 +263,9 @@ const char *Parser::parse_dimacs_non_profiled (int &vars, int strict) {
     if (ch == ' ' || ch == '\n' || ch == '\t' || ch == '\r')
       continue;
     if (ch == 'c') {
-      while ((ch = parse_char ()) != '\n' && ch != EOF)
+      if (!parse_string (" partition", 'c'))
+        internal->increase_current_partition();
+      else while ((ch = parse_char ()) != '\n' && ch != EOF)
         ;
       if (ch == EOF)
         break;

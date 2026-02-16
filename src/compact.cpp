@@ -489,6 +489,7 @@ void Internal::compact () {
     scores.erase ();
   }
   mapper.map_vector (stab);
+  mapper.map_vector (patab);
   if (!saved.empty ()) {
     for (const auto idx : saved)
       scores.push_back (idx);
