@@ -1289,10 +1289,12 @@ bool Internal::prune () {
       if (!active(lit)/* && !fixed(lit)*/)
         continue;
       int bucket_id = put_into_bucket(partition(lit).min(), opts.prhookmergefactor);
+      // non-singleton variables should be in a smaller partition than max_partition
+      assert(bucket_id < max_partition);
       candidate_buckets[bucket_id].push_back (externalize (-lit));
     }
 
-    const size_t last_bucket = max_partition; //assumptions.size () ? max_partition : max_partition - 1;
+    const size_t last_bucket = assumptions.size () ? max_partition : max_partition - 1;
     for (size_t i = 0; i < last_bucket; i++) {
       const auto &bucket = candidate_buckets[i];
       if (bucket.empty())
