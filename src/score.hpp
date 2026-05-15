@@ -10,6 +10,8 @@ class Partition {
 public:
   Partition () :  m_min (PART_UNDEF), m_max (PART_UNDEF) {}
   Partition (const unsigned c) : m_min (c), m_max (c) {}
+  Partition (const unsigned min, const unsigned max) : m_min (min), m_max (max) {}
+  Partition (const Partition &p) : m_min (p.m_min), m_max (p.m_max) {}
   bool undef () const { return m_min == PART_UNDEF; }
   void reset () { m_min = m_max = PART_UNDEF; }
   bool singleton () const { return m_min == m_max; }
@@ -33,6 +35,7 @@ public:
   unsigned max () const { return m_max; }
   bool operator== (const Partition &r) { return m_min == r.min () && m_max == r.max (); }
   bool operator!= (const Partition &r) { return m_min != r.min () || m_max != r.max (); }
+  Partition& operator= (const Partition &r) { m_min = r.m_min; m_max = r.m_max; return *this; }
 };
 
 struct score_smaller {

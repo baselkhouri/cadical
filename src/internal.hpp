@@ -746,6 +746,8 @@ struct Internal {
 
   bool pruning ();
   bool prune ();
+  bool prune_clause (const vector<int> &);
+  void prune_bump_variables (const vector<int> &, const vector<int> &);
 
 #ifdef PROFILE_MODE
   bool propagate_wrapper ();

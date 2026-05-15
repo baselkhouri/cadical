@@ -328,7 +328,7 @@ int Internal::cdcl_loop_with_inprocessing () {
       compact (); // collect variables
     else if (conditioning ())
       condition (); // globally blocked clauses
-    else if (!pruning() || !prune ())
+    else/* if (!pruning() || !prune ())*/
       res = decide (); // next decision
   }
 
@@ -1264,138 +1264,159 @@ bool Internal::traverse_clauses (ClauseIterator &it) {
 }
 
 bool Internal::pruning () {
+  int min_prune_level = assumptions.size() + constraint.size() + 1;
+  bool res = true;
   if (!external->pr_hook)
-    return false;
-  if (assumptions.size() + constraint.size())
-    return false;
-  if (!level)
-    return false;
-  // if (level > 2000)
-  //   return false;
-  if (external->pr_hook->pruning_interval--)
-    return false;
-  external->pr_hook->pruning_interval = opts.prhookinterval;
-  return true;
+    res = false;
+  else if (level < min_prune_level)
+    res = false;
+  else if (external->pr_hook->pruning_interval--)
+    res = false;
+  if (res)
+    external->pr_hook->pruning_interval = opts.prhookinterval;
+  return res;
 }
 
 bool Internal::prune () {
   assert(clause.empty ());
-  vector<int> *ewitness = nullptr;
-  int jump = level - 1;
-  if (!opts.partition) { // no partition, block the entire trail
-    for (int lit : trail)
-      clause.push_back (-externalize (lit));
-
-    ewitness = external->pr_hook->test (clause);
-
-    clause.clear();
-
-    if (!ewitness)
-      return false;
-
-    for (int i = level; i > 0; i--) {
-      int lit = -trail[control[i].trail];
-      lit = external->internalize (externalize (lit));
-      clause.push_back (lit); // that's what actaully FastPRTester deals with
-    }
-  } else { // partition, block non-singleton partitions from the max partition
-#ifdef DEBUG
-    Partition p;
-    for (const auto &c : control) {
-      if (p.undef ())
-        p = partition (trail[c.trail]);
-      assert(partition (trail[c.trail]).min () == p.max ());
-      p = partition (trail[c.trail]);
-    }
-#endif
-
-    Partition p = partition(trail[control.back().trail]);
-    for (int i = trail.size() - 1; i >= 0; i--) {
-      int lit = trail[i];
-      Partition cur_p = partition(lit);
-      if (!active (lit) || cur_p.singleton())
+  if (!opts.partition) {
+    // Divide into buckets - exit upon first success
+    vector<vector<int>> candidate_buckets(max_partition);
+    auto put_into_bucket = [](int i, int j) { return j <= 1 ? i : (i + j + 1) / j; };
+    for (int lit : trail) {
+      if (partition(lit).singleton())
         continue;
-      // if (cur_p.min () == p.max () - 1)
-      //   clause.push_back (externalize(-lit));
-      if (cur_p.max () == p.min () + 1)
-        clause.push_back (externalize(-lit));
+      if (!active(lit)/* && !fixed(lit)*/)
+        continue;
+      int bucket_id = put_into_bucket(partition(lit).min(), opts.prhookmergefactor);
+      candidate_buckets[bucket_id].push_back (externalize (-lit));
     }
 
-    if (clause.empty ())
-      return false;
-
-    assert(clause.size () > 0);
-    jump = var (clause[0]).level - 1;
-
-    ewitness = external->pr_hook->test (clause);
-
-    if (!ewitness) {
-      clause.clear ();
-      return false;
+    const size_t last_bucket = max_partition; //assumptions.size () ? max_partition : max_partition - 1;
+    for (size_t i = 0; i < last_bucket; i++) {
+      const auto &bucket = candidate_buckets[i];
+      if (bucket.empty())
+        continue;
+      if (prune_clause (bucket))
+        return true;
     }
 
-    for (size_t i = 0; i < clause.size (); i++)
-      clause[i] = external->internalize (clause[i]);
+    return false;
   }
+
+  // partition, block non-singleton partitions from the max partition
+  Partition target_p;
+  Partition last_p = partition(trail[control.back().trail]);
+  if (!last_p.singleton())
+    return false;
+  if (!last_p.max())
+    return false; // FIXME: this should not happen
+  target_p = Partition(last_p.max() - 1, last_p.max());
+  vector<int> candidate;
+  for (int i = trail.size () - 1; i >= 0; i--) {
+    int lit = trail[i];
+    if (active(lit) && partition(lit) == target_p)
+      candidate.push_back (externalize (-lit));
+  }
+
+  return prune_clause (candidate);
+}
+
+bool Internal::prune_clause (const vector<int> &candidate) {
+  assert (external && external->pr_hook);
+
+  if (candidate.empty())
+    return false;
+
+  auto *ewitness = external->pr_hook->test (candidate);
+  if (!ewitness)
+    return false;
+
+  constexpr bool add_as_original = false;
+  if (add_as_original) {
+    assert(original.empty());
+    for (int lit : candidate)
+      original.push_back (external->internalize (lit));
+    clause_id++;
+    if (proof)
+      proof->add_external_original_clause (clause_id, false, candidate, false);
+    add_new_original_clause (clause_id);
+  } else {
+    assert(clause.empty());
+    for (int lit : candidate)
+      clause.push_back (external->internalize (lit));
+
+    // TODO: candidate is already sorted by level - no need to sort again
+    sort(clause.begin(), clause.end(), [this](int a, int b) {
+      return var(a).level > var(b).level;
+    });
+
+    int jump = var(clause[0]).level - 1;
+    bool asserting = true;
+    int asserting_level = var(clause[0]).level;
+    if (clause.size () > 1 && var(clause[1]).level == asserting_level)
+      asserting = false;
+
+    if (clause.size () > 1) {
+      Clause *pr_clause = new_clause (false, level);
+      external->check_learned_clause ();
+      if (proof)
+        proof->add_derived_clause (pr_clause, {});
+      assert (watching ());
+      watch_clause (pr_clause);
+      backtrack (jump);
+      assert (!val (vidx (clause[0])));
+      if (asserting)
+        search_assign (clause[0], pr_clause);
+    } else {
+      assert(clause.size () == 1);
+      backtrack (jump);
+      assert (!val (vidx (clause[0])));
+      search_assign (clause[0], 0); // this will call learn_unit_clause
+    }
+  }
+
+  vector<int> &icandidate = add_as_original ? original : clause;
+
+  prune_bump_variables (icandidate, *ewitness);
+
+  delete ewitness;
+  icandidate.clear();
 
   report('U');
 
-  int64_t id = ++clause_id;
-  if (clause.size () > 1) {
-    Clause *pr_clause = new_clause (true, level);
-    // external->check_learned_clause ();
-    if (proof)
-      proof->add_derived_clause (pr_clause, {});
-    assert (watching ());
-    watch_clause (pr_clause);
-    backtrack (jump);
-    assert (!val (vidx (clause[0])));
-    if (!opts.partition)
-      search_assign (clause[0], pr_clause);
-  } else {
-    assert(clause.size () == 1);
-    int lit = clause[0];
-    // external->check_learned_unit_clause (lit);
-    if (lrat || frat) {
-      const unsigned uidx = vlit (lit);
-      unit_clauses (uidx) = id;
-    }
-    if (proof)
-      proof->add_derived_unit_clause (id, lit, {});
-    backtrack (jump);
-    assert (!val (vidx (clause[0])));
-    search_assign (lit, 0);
-  }
-
-  if (ewitness) {
-    vector<int> iwitness;
-    for (int lit : *ewitness) {
-      int ilit = external->internalize (lit);
-      iwitness.push_back (ilit);
-      mark (ilit);
-    }
-
-    // for (auto lit = trail.rbegin(); lit != trail.rend(); lit++)
-    //   if (marked(*lit) < 0)
-    //     bump_variable(*lit);
-
-    for (int l : clause)
-      if (marked (l) >= 0)
-        bump_variable(l);
-
-    for (int l : clause)
-      if (marked (l) < 0)
-        bump_variable(l);
-
-    unmark (iwitness);
-
-    if (use_scores ())
-      bump_variable_score_inc ();
-
-    delete ewitness;
-  }
-  clause.clear ();
   return true;
+}
+
+void Internal::prune_bump_variables (const vector<int> &candidate, const vector<int> &ewitness) {
+
+  vector<int> iwitness;
+  for (int lit : ewitness) {
+    int ilit = external->internalize (lit);
+    iwitness.push_back (ilit);
+    mark (ilit);
+  }
+
+  // for (auto lit = candidate.rbegin(); lit != candidate.rend(); lit++)
+  //   if (!marked(*lit))
+  //     bump_variable(*lit);
+
+  for (auto lit = candidate.rbegin(); lit != candidate.rend(); lit++)
+    if (marked(*lit) < 0)
+      bump_variable(*lit);
+
+  for (int l : candidate)
+    if (marked (l) >= 0)
+      bump_variable(l);
+
+  for (int l : candidate)
+    if (marked (l) < 0)
+      bump_variable(l);
+
+  unmark (iwitness);
+
+  if (use_scores ())
+    bump_variable_score_inc ();
 }
 
 } // namespace CaDiCaL

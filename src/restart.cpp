@@ -165,6 +165,8 @@ void Internal::restart () {
   stats.restartlevels += level;
   if (stable)
     stats.restartstable++;
+  if (pruning())
+    prune ();
   LOG ("restart %" PRId64 "", stats.restarts);
   backtrack (reuse_trail ());
 

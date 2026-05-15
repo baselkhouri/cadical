@@ -81,6 +81,7 @@ struct Internal;
   PROFILE (shrink, 4) \
   PROFILE (parse, 0) /* As 'opts.profile' might change in parsing*/ \
   PROFILE (probe, 2) \
+  PROFILE (pruning, 3) \
   PROFILE (deduplicate, 3) \
   PROFILE (propagate, 4) \
   MROFILE (propstable, 4) \
