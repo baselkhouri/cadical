@@ -436,6 +436,7 @@ void Internal::compact () {
 
   mapper.map_vector (i2e);
   mapper.map2_vector (ptab);
+  mapper.map_vector (patab);
   mapper.map_vector (btab);
   mapper.map_vector (gtab);
   mapper.map_vector (links);
