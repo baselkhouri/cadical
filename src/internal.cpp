@@ -14,7 +14,8 @@ Internal::Internal ()
       external_prop_is_lazy (true), rephased (0), vsize (0), max_var (0),
       clause_id (0), original_id (0), reserved_ids (0), conflict_id (0),
       concluded (false), lrat (false), level (0), vals (0), score_inc (1.0),
-      scores (this), conflict (0), ignore (0), dummy_binary (0),
+      scores (this), conflict (0), current_partition (0), max_partition (0),
+      ipr_counter (0), ignore (0), dummy_binary (0),
       external_reason (&external_reason_clause), newest_clause (0),
       force_no_backtrack (false), from_propagator (false),
       tainted_literal (0), notified (0), probe_reason (0), propagated (0),
@@ -148,6 +149,7 @@ void Internal::enlarge (int new_max_var) {
   enlarge_zero (phases.prev, new_vsize);
   enlarge_zero (phases.min, new_vsize);
   enlarge_zero (marks, new_vsize);
+  enlarge_init (patab, new_vsize, Partition ());
   vsize = new_vsize;
 }
 

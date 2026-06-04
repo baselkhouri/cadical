@@ -125,6 +125,8 @@ void Internal::restart () {
   if (stable)
     stats.restartstable++;
   LOG ("restart %" PRId64 "", stats.restarts);
+  if (ipr_pruning ())
+    ipr_prune ();
   backtrack (reuse_trail ());
 
   lim.restart = stats.conflicts + opts.restartint;

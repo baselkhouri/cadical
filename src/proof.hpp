@@ -21,6 +21,7 @@ class Proof {
   Internal *internal;
 
   vector<int> clause;           // of external literals
+  vector<int> ipr_witness;      // of external literals (IPR only)
   vector<uint64_t> proof_chain; // LRAT style proof chain of clause
   uint64_t clause_id;           // id of added clause
   bool redundant;
@@ -38,6 +39,7 @@ class Proof {
   void add_original_clause (
       bool restore = false); // notify observers of original clauses
   void add_derived_clause ();
+  void add_derived_ipr_clause ();
   void add_assumption_clause ();
   void delete_clause ();
   void weaken_minus ();
@@ -80,6 +82,9 @@ public:
   void add_derived_clause (Clause *c, const vector<uint64_t> &);
   void add_derived_clause (uint64_t, bool, const vector<int> &,
                            const vector<uint64_t> &);
+  void add_derived_ipr_clause (Clause *c, const vector<int> &witness);
+  void add_derived_ipr_clause (uint64_t, const vector<int> &c,
+                               const vector<int> &witness);
 
   // deletion of clauses. It comes in several variants, depending if the
   // clause should be restored or not

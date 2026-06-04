@@ -406,8 +406,10 @@ void Internal::add_new_original_clause (uint64_t id) {
         }
       }
     }
-    for (const auto &lit : original)
+    for (const auto &lit : original) {
       unmark (lit);
+      partition (lit).join ((unsigned) current_partition);
+    }
   }
   if (skip) {
     if (from_propagator)

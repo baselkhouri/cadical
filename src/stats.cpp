@@ -540,6 +540,154 @@ void Stats::print (Internal *internal) {
          stats.extended, relative (stats.extended, stats.weakened));
   }
 
+  if (stats.ipr.tested > 0) {
+     PRT ("IPR tests:      %15" PRId64 "", stats.ipr.tested);
+     PRT ("IPR successful: %15" PRId64 "   %10.2f %%  per test",
+          stats.ipr.pruned, percent (stats.ipr.pruned, stats.ipr.tested));
+   }
+
+  if (all && stats.ipr.tested) {
+    PRT ("ipr runs:        %15" PRId64 "   %10.2f    per tested",
+         stats.ipr.runs, relative (stats.ipr.tested, stats.ipr.runs));
+    PRT ("  subcalls:      %15" PRId64 "   %10.2f    per tested",
+         stats.ipr.subcalls, relative (stats.ipr.subcalls, stats.ipr.tested));
+    PRT ("  subsat:        %15" PRId64 "   %10.2f %%  per subcall",
+         stats.ipr.subsat, percent (stats.ipr.subsat, stats.ipr.subcalls));
+    PRT ("  subunsat:      %15" PRId64 "   %10.2f %%  per subcall",
+         stats.ipr.subunsat, percent (stats.ipr.subunsat, stats.ipr.subcalls));
+    PRT ("  filtered:      %15" PRId64 "   %10.2f %%  per visited",
+         stats.ipr.filtered,
+         percent (stats.ipr.filtered, stats.ipr.reductvisited));
+    PRT ("  learned:       %15" PRId64 "   %10.2f    per filtered",
+         stats.ipr.learned, relative (stats.ipr.learned, stats.ipr.filtered));
+    PRT ("  reductvisited: %15" PRId64 "   %10.2f    per tested",
+         stats.ipr.reductvisited,
+         relative (stats.ipr.reductvisited, stats.ipr.tested));
+    PRT ("  reductadded:   %15" PRId64 "   %10.2f %%  per visited",
+         stats.ipr.reductadded,
+         percent (stats.ipr.reductadded, stats.ipr.reductvisited));
+    PRT ("  reductskipped: %15" PRId64 "   %10.2f %%  per visited",
+         stats.ipr.reductskipped,
+         percent (stats.ipr.reductskipped, stats.ipr.reductvisited));
+    PRT ("  propagations:  %15" PRId64 "   %10.2f    per tested",
+         stats.ipr.propagations,
+         relative (stats.ipr.propagations, stats.ipr.tested));
+    const double ipr_time_filter = internal->profiles.iprfilter.value;
+    const double ipr_time_reduct = internal->profiles.iprcomputereduct.value;
+    const double ipr_time_subsolve = internal->profiles.iprsubsolve.value;
+    const double ipr_time_total =
+        ipr_time_filter + ipr_time_reduct + ipr_time_subsolve;
+    PRT ("  time total:    %17.2f sec", ipr_time_total);
+    PRT ("  time reduct:   %17.2f sec   %10.2f %%  of total (profile)",
+         ipr_time_reduct, percent (ipr_time_reduct, ipr_time_total));
+    PRT ("  time subsolve: %17.2f sec   %10.2f %%  of total (profile)",
+         ipr_time_subsolve, percent (ipr_time_subsolve, ipr_time_total));
+    PRT ("  time filter:   %17.2f sec   %10.2f %%  of total (profile)",
+         ipr_time_filter, percent (ipr_time_filter, ipr_time_total));
+  }
+
+#ifdef DEEP_STATS
+  if (stats.ipr.tested > 0 && !internal->ipr_deep_stats.buckets.empty ()) {
+    const auto &deep = internal->ipr_deep_stats;
+    const int f = internal->opts.iprmergefactor;
+
+    vector<int> active;
+    for (int i = 0; i < (int) deep.buckets.size (); i++)
+      if (deep.buckets[i].attempts > 0)
+        active.push_back (i);
+
+    if (!active.empty ()) {
+      const int cw = 10;
+
+      auto bucket_label = [&] (int b) -> string {
+        if (f <= 1)
+          return to_string (b);
+        int lo = max (0, (b - 1) * f - 1);
+        int hi = b * f - 2;
+        return lo == hi ? to_string (lo) : to_string (lo) + "-" + to_string (hi);
+      };
+
+      MSG ("IPR deep stats by partition range:");
+
+      auto make_row = [&] (const char *label) -> string {
+        char buf[24];
+        snprintf (buf, sizeof buf, "%-22s", label);
+        return string (buf);
+      };
+
+      // header
+      {
+        string row = make_row ("");
+        for (int b : active) {
+          char col[32];
+          snprintf (col, sizeof col, " %*s", cw, bucket_label (b).c_str ());
+          row += col;
+        }
+        MSG ("%s", row.c_str ());
+      }
+      // attempts
+      {
+        string row = make_row ("  attempts");
+        for (int b : active) {
+          char col[32];
+          snprintf (col, sizeof col, " %*" PRId64, cw, deep.buckets[b].attempts);
+          row += col;
+        }
+        MSG ("%s", row.c_str ());
+      }
+      // successes
+      {
+        string row = make_row ("  successes");
+        for (int b : active) {
+          char col[32];
+          snprintf (col, sizeof col, " %*" PRId64, cw, deep.buckets[b].successes);
+          row += col;
+        }
+        MSG ("%s", row.c_str ());
+      }
+      // success rate
+      {
+        string row = make_row ("  success rate");
+        for (int b : active) {
+          const auto &bk = deep.buckets[b];
+          double rate = bk.attempts ? 100.0 * bk.successes / bk.attempts : 0.0;
+          char col[32];
+          snprintf (col, sizeof col, " %*.1f%%", cw - 1, rate);
+          row += col;
+        }
+        MSG ("%s", row.c_str ());
+      }
+      // avg candidate size
+      {
+        string row = make_row ("  avg cand size");
+        for (int b : active) {
+          const auto &bk = deep.buckets[b];
+          double avg =
+              bk.attempts ? (double) bk.total_candidate_size / bk.attempts : 0.0;
+          char col[32];
+          snprintf (col, sizeof col, " %*.2f", cw, avg);
+          row += col;
+        }
+        MSG ("%s", row.c_str ());
+      }
+      // avg successful candidate size
+      {
+        string row = make_row ("  avg succ size");
+        for (int b : active) {
+          const auto &bk = deep.buckets[b];
+          double avg = bk.successes
+                           ? (double) bk.total_successful_size / bk.successes
+                           : 0.0;
+          char col[32];
+          snprintf (col, sizeof col, " %*.2f", cw, avg);
+          row += col;
+        }
+        MSG ("%s", row.c_str ());
+      }
+    }
+  }
+#endif // DEEP_STATS
+
   LINE ();
   MSG ("%sseconds are measured in %s time for solving%s",
        tout.magenta_code (), internal->opts.realtime ? "real" : "process",

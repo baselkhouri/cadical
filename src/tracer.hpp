@@ -42,6 +42,12 @@ public:
   virtual void add_derived_clause (uint64_t, bool, const std::vector<int> &,
                                    const std::vector<uint64_t> &) {}
 
+  // Notify the observer that an IPR pruning clause has been derived.
+  // Arguments: ID, clause, witness
+  //
+  virtual void add_derived_ipr_clause (uint64_t, const std::vector<int> &,
+                                       const std::vector<int> &) {}
+
   // Notify the observer that a clause is deleted.
   // Includes ID and redundant/irredundant
   // Arguments: ID, redundant, clause

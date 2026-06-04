@@ -55,6 +55,10 @@ struct Internal;
   PROFILE (elim, 2) \
   PROFILE (extend, 3) \
   PROFILE (instantiate, 2) \
+  PROFILE (ipr, 2) \
+  PROFILE (iprfilter, 2) \
+  PROFILE (iprcomputereduct, 2) \
+  PROFILE (iprsubsolve, 2) \
   PROFILE (lucky, 2) \
   PROFILE (lookahead, 2) \
   PROFILE (minimize, 4) \

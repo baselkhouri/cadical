@@ -521,6 +521,15 @@ public:
   //
   void reserve (int min_max_var);
 
+  // Clauses added after 'set_current_partition(k)' are associated with
+  // partition id 'k'.
+  //
+  //   require (VALID)
+  //   ensure (VALID)
+  //
+  void set_current_partition (int k);
+  int get_current_partition () const;
+
 #ifndef NTRACING
   //------------------------------------------------------------------------
   // This function can be used to write API calls to a file.  The same

@@ -219,6 +219,20 @@ struct Stats {
   int64_t failed;        // number of failed literals
   int64_t hyperunary;    // hyper unary resolved unit clauses
   int64_t probefailed;   // failed literals from probing
+  struct {
+    int64_t runs = 0;          // IPR prune rounds actually executed
+    int64_t tested = 0;        // candidate buckets tested
+    int64_t pruned = 0;        // successful pruning clauses added
+    int64_t filtered = 0;      // reduct clauses removed by RUP filter
+    int64_t learned = 0;       // clauses learned during IPR filter conflicts
+    int64_t subcalls = 0;      // sub-solver solve calls
+    int64_t subsat = 0;        // sub-solver returned SAT
+    int64_t subunsat = 0;      // sub-solver returned UNSAT
+    int64_t reductvisited = 0; // irredundant clauses visited in reduct
+    int64_t reductadded = 0;   // touched clauses added to sub-solver
+    int64_t reductskipped = 0; // clauses skipped in reduct build
+    int64_t propagations = 0;  // literals propagated during IPR BCP
+  } ipr;
   int64_t transredunits; // units derived in transitive reduction
   int64_t blockings;     // number of blocked clause eliminations
   int64_t blocked;       // number of actually blocked clauses

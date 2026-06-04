@@ -411,6 +411,23 @@ void Solver::reserve (int min_max_var) {
 }
 
 /*------------------------------------------------------------------------*/
+
+void Solver::set_current_partition (int k) {
+  TRACE ("set_current_partition", k);
+  REQUIRE_VALID_STATE ();
+  internal->set_current_partition (k);
+  LOG_API_CALL_END ("set_current_partition", k);
+}
+
+int Solver::get_current_partition () const {
+  TRACE ("get_current_partition");
+  REQUIRE_VALID_STATE ();
+  int res = internal->get_current_partition ();
+  LOG_API_CALL_RETURNS ("get_current_partition", res);
+  return res;
+}
+
+/*------------------------------------------------------------------------*/
 #ifndef NTRACING
 
 void Solver::trace_api_calls (FILE *file) {

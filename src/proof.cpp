@@ -286,6 +286,31 @@ void Proof::add_derived_clause (uint64_t id, bool r, const vector<int> &c,
   add_derived_clause ();
 }
 
+void Proof::add_derived_ipr_clause (Clause *c, const vector<int> &witness) {
+  LOG (c, "PROOF adding to proof derived IPR clause");
+  assert (clause.empty ());
+  assert (ipr_witness.empty ());
+  add_literals (c);
+  for (const auto &lit : witness)
+    ipr_witness.push_back (internal->externalize (lit));
+  clause_id = c->id;
+  redundant = c->redundant;
+  add_derived_ipr_clause ();
+}
+
+void Proof::add_derived_ipr_clause (uint64_t id, const vector<int> &c,
+                                      const vector<int> &witness) {
+  LOG (c, "PROOF adding derived IPR clause");
+  assert (clause.empty ());
+  assert (ipr_witness.empty ());
+  add_literals (c);
+  for (const auto &lit : witness)
+    ipr_witness.push_back (internal->externalize (lit));
+  clause_id = id;
+  redundant = false;
+  add_derived_ipr_clause ();
+}
+
 void Proof::add_assumption_clause (uint64_t id, const vector<int> &c,
                                    const vector<uint64_t> &chain) {
   // literals of c are already external
@@ -325,6 +350,16 @@ void Proof::add_assumption_clause (uint64_t id, int lit,
     proof_chain.push_back (cid);
   clause_id = id;
   add_assumption_clause ();
+}
+
+void Proof::add_derived_ipr_clause () {
+  LOG (clause, "PROOF adding derived external IPR clause");
+  assert (clause_id);
+  for (auto &tracer : tracers)
+    tracer->add_derived_ipr_clause (clause_id, clause, ipr_witness);
+  ipr_witness.clear ();
+  clause.clear ();
+  clause_id = 0;
 }
 
 void Proof::delete_clause (Clause *c) {

@@ -120,6 +120,36 @@ struct CubesWithStatus {
 };
 
 /*------------------------------------------------------------------------*/
+#define DEEP_STATS
+
+#ifdef DEEP_STATS
+struct IprBucketStat {
+  int64_t attempts = 0;
+  int64_t successes = 0;
+  int64_t total_candidate_size = 0;
+  int64_t total_successful_size = 0;
+};
+
+struct IprDeepStats {
+  vector<IprBucketStat> buckets;
+
+  void record_attempt (int idx, int sz) {
+    if (idx >= (int) buckets.size ())
+      buckets.resize (idx + 1);
+    buckets[idx].attempts++;
+    buckets[idx].total_candidate_size += sz;
+  }
+
+  void record_success (int idx, int sz) {
+    if (idx >= (int) buckets.size ())
+      buckets.resize (idx + 1);
+    buckets[idx].successes++;
+    buckets[idx].total_successful_size += sz;
+  }
+};
+#endif // DEEP_STATS
+
+/*------------------------------------------------------------------------*/
 
 struct Internal {
 
@@ -144,6 +174,7 @@ struct Internal {
     TRANSRED = (1 << 12),
     VIVIFY = (1 << 13),
     WALK = (1 << 14),
+    IPR = (1 << 15),
   };
 
   bool in_mode (Mode m) const { return (mode & m) != 0; }
@@ -215,6 +246,13 @@ struct Internal {
   vector<Bins> big;             // binary implication graph
   vector<Watches> wtab;         // table of watches for all literals
   Clause *conflict;             // set in 'propagation', reset in 'analyze'
+  vector<Partition> patab;      // partition range per variable [1,max_var]
+  int current_partition;        // partition id assigned to new clauses
+  int max_partition;            // highest partition id seen so far
+  int ipr_counter;              // countdown between IPR prune calls
+#ifdef DEEP_STATS
+  IprDeepStats ipr_deep_stats;
+#endif
   Clause *ignore;               // ignored during 'vivify_propagate'
   Clause *dummy_binary;         // Dummy binary clause for subsumption
   Clause *external_reason;      // used as reason at external propagations
@@ -398,6 +436,17 @@ struct Internal {
   Occs &occs (int lit) { return otab[vlit (lit)]; }
   int64_t &noccs (int lit) { return ntab[vlit (lit)]; }
   Watches &watches (int lit) { return wtab[vlit (lit)]; }
+
+  Partition &partition (int lit) { return patab[vidx (lit)]; }
+  const Partition &partition (int lit) const { return patab[vidx (lit)]; }
+
+  void set_current_partition (int k) {
+    current_partition = k;
+    if (k > max_partition)
+      max_partition = k;
+  }
+  void increase_current_partition () { set_current_partition (current_partition + 1); }
+  int get_current_partition () const { return current_partition; }
 
   // Variable bumping through exponential VSIDS (EVSIDS) as in MiniSAT.
   //
@@ -1066,6 +1115,20 @@ struct Internal {
   int next_probe ();
   bool probe_round ();
   void probe (bool update_limits = true);
+
+  // IPR pruning in 'ipr.cpp'.
+  //
+  void ipr_assign (int lit, Clause *reason = 0);
+  bool ipr_propagate ();
+  bool ipr_propagate_negation (const vector<int> &lits);
+  void ipr_build_candidates (vector<vector<int>> &buckets);
+  bool ipr_filter (const vector<int> &untouched, int base_level);
+  void ipr_analyze ();
+  void ipr_compute_and_solve_reduct (const vector<int> &candidate, vector<int> &witness);
+  void ipr_learn_clause (const vector<int> &candidate,
+                         const vector<int> &witness);
+  void ipr_prune ();
+  bool ipr_pruning ();
 
   // ProbSAT/WalkSAT implementation called initially or from 'rephase'.
   //
